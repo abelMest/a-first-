@@ -463,6 +463,16 @@ This is the decision log that Project Plan v3 §9 and Work Plan §9 require: "Ca
 - **Approver:** Fellow (2026-11-20). **Pending:** advisory team and the scenario expert (wording of the learner messages).
 - **Status:** Built and tested on dev course 4 (replay through the Lesson web service: the learner was told "Not yet ready" after a critical choice). Not on production.
 
+### D-35: Claude added as a comparison model through Africa CDC's Anthropic account (evaluation only)
+- **Date:** 2026-12-03
+- **Decision:**
+  - Build a Moodle AI provider for the Anthropic Messages API (`aiprovider_anthropic` 0.1.0: API-key setting, Generate text only, temperature 0 by default, a connection check that never prints the key), so that the Gate 1 audit and bias sets can be run on Claude Haiku 5.5 and Sonnet 5.5 beside the local Llama 3.2 3B (Gate 1.5 model matrix; advisory suggestion of 13 November).
+  - Request an API workspace, key and spending limit under Africa CDC's existing Anthropic enterprise account (e-mail to the account administrator, 2 December), covering **evaluation on test questions only: no learner data**.
+  - D-25 (local models only for the pilot) **stands** until the advisory team decides with the comparison results. Using Claude with learners would also need the information sheet's statement that questions are not sent to an outside AI company to change, an updated consent and ethics confirmation.
+- **Key handling:** typed by an administrator into Moodle's provider settings on Africa CDC infrastructure only. On 3 December a token was pasted into the working chat; it was not used or stored, and the fellow was asked to revoke it (see DE A-28).
+- **Approver:** Fellow (2026-12-03). **Pending:** API workspace from the account administrator; advisory decision after the comparison.
+- **Status:** Provider built and tested on dev with a mocked API (4 tests); waiting for the key.
+
 ---
 
 ## Template

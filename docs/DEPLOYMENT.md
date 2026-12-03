@@ -66,6 +66,8 @@ No cloud model and no API key: the assistant uses a local open model through Moo
 | 3.6 | Plugin settings (Site administration > Plugins > Blocks > A-FIRST course assistant): keyword threshold **1.0**, similarity threshold **0.7** (D-26), embedding endpoint and model `nomic-embed-text`, embeddings on CPU unless the GPU has room for both models, **cross-lingual retrieval on** and source language English (D-27) | F |
 | 3.7 | Warm the model and run the smoke test (§7). Expect about 10–20 s per answer on CPU, a few seconds on a GPU | F |
 
+Comparison model (evaluation only, D-35): `ai/provider/anthropic` adds Claude through Africa CDC's Anthropic workspace. Enable only one Generate-text provider at a time; see its README. It is not part of the pilot configuration unless the advisory team decides so.
+
 Cost check: there is no per-question spend. The cost is the server; F records its load (requests per hour, answer time) weekly from beta onward.
 
 ## 4. AI policy and consent
