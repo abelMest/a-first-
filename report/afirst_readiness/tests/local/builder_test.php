@@ -141,6 +141,47 @@ final class builder_test extends \advanced_testcase {
         $this->assertStringContainsString('Domain X', $text);
     }
 
+    public function test_link_restored_lesson(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['enablecompletion' => 1]);
+        $kc = $gen->create_module('quiz', ['course' => $course->id, 'name' => 'Module 1.1 Knowledge Check']);
+        $gen->create_module('quiz', ['course' => $course->id, 'name' => 'Module 1.1 Knowledge Check (retake)']);
+        $this->assertSame(['1.1' => (int)$kc->cmid], scenario_builder::knowledge_checks($course->id));
+
+        // As after a restore: the Lesson exists, the plugin's record does not.
+        $built = scenario_builder::build($course->id, 1, self::tiny(), []);
+        $DB->delete_records('report_afirst_readiness', ['id' => $built->id]);
+
+        $linked = scenario_builder::link($course->id, $built->lessoncmid, self::tiny(),
+            ['knowledge' => scenario_builder::knowledge_checks($course->id)]);
+        $this->assertEquals(json_decode($built->answermap, true), json_decode($linked->answermap, true));
+        $this->assertEquals($built->lessonid, $linked->lessonid);
+        $this->assertEquals(['1.1' => (int)$kc->cmid], (array)json_decode($linked->settings)->knowledge);
+
+        // Linking twice is refused.
+        try {
+            scenario_builder::link($course->id, $built->lessoncmid, self::tiny(), []);
+            $this->fail('A Lesson must not be linked twice.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('linkexists', $e->errorcode);
+        }
+
+        // A Lesson whose answers no longer match the file is refused.
+        $DB->delete_records('report_afirst_readiness', ['lessoncmid' => $built->lessoncmid]);
+        $s = self::tiny();
+        $s['nodes'][0]['options'][0]['text'] .= ' (edited)';
+        try {
+            scenario_builder::link($course->id, $built->lessoncmid, $s, []);
+            $this->fail('A Lesson that differs from the scenario must not be linked.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('linkmismatch', $e->errorcode);
+        }
+        $this->assertEquals(0, $DB->count_records('report_afirst_readiness'));
+    }
+
     public function test_invalid_scenario_is_rejected_before_anything_is_created(): void {
         global $DB;
         $this->resetAfterTest();

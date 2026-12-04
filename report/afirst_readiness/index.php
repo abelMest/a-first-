@@ -76,6 +76,10 @@ echo $OUTPUT->heading(get_string('pluginname', 'report_afirst_readiness'));
 
 if (!$record) {
     echo $OUTPUT->notification(get_string('noscenarios', 'report_afirst_readiness'), 'info', false);
+    if (has_capability('moodle/course:manageactivities', $context)) {
+        echo $OUTPUT->single_button(new moodle_url('/report/afirst_readiness/link.php', ['id' => $course->id]),
+            get_string('link', 'report_afirst_readiness'), 'get');
+    }
     echo $OUTPUT->footer();
     die();
 }

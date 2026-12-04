@@ -474,22 +474,20 @@ This is the decision log that Project Plan v3 §9 and Work Plan §9 require: "Ca
 - **Status:** Provider built and tested on dev with a mocked API (4 tests); waiting for the key.
 
 ### D-36: Production course replaced with the dev build; phases switched on one at a time
-- **Date:** 2026-12-03 (restore), 2026-12-04 (Phase 1 sources)
-- **Decision:** Replace the content of the production course "Data Science for Health" (id 2) with the dev course backup (no user data; review units, retakes, pilot instruments and the readiness Lesson hidden), instead of restoring a second staff-only copy beside it. Then switch the layers on in order, BASIC → ADAPTIVE → READINESS, each checked and logged before the next.
-- **Rationale:** course 2 had only five manager enrolments, none of whom had opened it, so no learner data was at risk; one course avoids two diverging copies. The dev build is the version tested end to end (Phases 1 to 3).
-- **Done (2026-12-03/04):**
-  - Restore with "Delete the contents of this course and then restore": roles and enrolments kept, groups not kept, course settings not overwritten. Result: 63 activities, the A-FIRST assistant block (the earlier `ollama_chat` block is gone), Knowledge Check rules in place, Phase 2 and 3 items hidden. Course visibility set to Hide.
-  - Phase 1: the text of the 9 SCORM modules imported and approved as assistant sources (198 passages).
-- **Note:** the backup was made on Moodle 5.0.11 (dev) and restored on 5.0.8+ (production); Moodle warned but the 5.0 backup format is the same. Upgrade production to the dev release before learners join.
-- **Pending:** assistant smoke test on production (interrupted by a VPN drop); `local_afirst_loop` and `report_afirst_readiness` installs; Phase 2 and 3 switch-on; put `localhost` and `127.0.0.0/8` back in the cURL blocked hosts once the Ollama endpoint is confirmed not to need them (they were removed for a restore route that was not used).
-- **Approver:** Fellow (2026-12-03).
-- **Status:** In progress.
+- **Date:** 2026-12-03 (restore), 2026-12-04 (phases)
+- **Decision:** Replace the content of the production course "Data Science for Health" (id 2) with the dev course backup (no user data; review units, retakes, pilot instruments and the readiness Lesson hidden), instead of restoring a second staff-only copy beside it. Then switch the layers on in order, BASIC → ADAPTIVE → READINESS, each checked before the next.
+- **Rationale:** course 2 had only five manager enrolments, none of whom had opened it, so no learner data was at risk; one course avoids two diverging copies. The dev build is the version tested end to end.
+- **Restore (2026-12-03):** "Delete the contents of this course and then restore", roles and enrolments kept, groups not kept, course settings not overwritten. Result: 63 activities, the A-FIRST assistant block (the earlier `ollama_chat` block is gone), Phase 2 and 3 items hidden. Course visibility set to Hide.
+- **Phase 1, BASIC (2026-12-04):** the text of the 9 SCORM modules imported and approved as sources (198 passages). Moodle's AI policy accepted for the admin account. Smoke test: "What is data governance?" answered from Module 1.2 with citations; an off-topic question refused and recorded as a content gap. **Latency about 2 minutes per answer:** the server has no GPU and Llama 3.2 3B runs on 16 CPU cores, shared with other processes. Acceptable for staff testing; to be measured under load before learners join (Gate 1 latency criterion).
+- **Phase 2, ADAPTIVE (2026-12-04):** assistant block upgraded 0.5.1 → 0.5.2 (assistant events) and `local_afirst_loop` 0.4.0 installed, enabled for course 2 with the dev defaults. The restored rules checked: each Knowledge Check opens on its SCORM completion or its module test (Placement Test for Module 1, the Module 2–4 diagnostics for the rest). Review units and retakes stay hidden until the content owner approves them (Gate 2.3).
+- **Phase 3, READINESS (2026-12-04):** `report_afirst_readiness` installed and upgraded to 0.3.0, which adds **Link a restored scenario** (`link.php`): a backup carries the scenario Lesson but not the report's record, and a restore renumbers the Lesson answers, so the page re-links them by page title and answer text and refuses a Lesson that no longer matches the file. Linked DS4H-RDY-01 v0.1 (draft) with the 9 Knowledge Checks; the Lesson stays hidden.
+- **Notes:**
+  - The backup was made on Moodle 5.0.11 (dev) and restored on 5.0.8+ (production); Moodle warned but the 5.0 backup format is the same. Upgrade production to a current 5.0 release before learners join.
+  - `localhost` and `127.0.0.0/8` stay out of the cURL blocked hosts: the Ollama provider calls `http://127.0.0.1:11434`, so blocking them would stop the assistant. Port 8099, opened for a restore route that was not used, is closed again.
+- **Pending:** load and latency check; content-owner approval of review units and the scenario; course visible and learners enrolled only after Gate 1.
+- **Approver:** Fellow (2026-12-03/04).
+- **Status:** Done on production (staff only).
 
----
-
-## Template
-
-```
 ### D-nn: Title
 - **Date:** YYYY-MM-DD
 - **Decision:**

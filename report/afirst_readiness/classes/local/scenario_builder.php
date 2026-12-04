@@ -122,13 +122,106 @@ class scenario_builder {
             }
         }
 
+        $record = self::record($course->id, (int)$moduleinfo->coursemodule, (int)$lessonrecord->id, $scenario, $answermap,
+            $settings);
+        $transaction->allow_commit();
+        rebuild_course_cache($course->id, true);
+        return $record;
+    }
+
+    /**
+     * Link a scenario Lesson that already exists, typically one restored from a course backup, to its scenario.
+     *
+     * A backup carries the Lesson but not this plugin's record, and a restore gives every Lesson answer a new id.
+     * The pages are found again by title and each page's answers by order, and every answer's text must equal its
+     * option's text, so a Lesson edited since it was built is refused rather than scored wrongly.
+     *
+     * @param int $courseid
+     * @param int $lessoncmid
+     * @param array $scenario The scenario the Lesson was built from.
+     * @param array $settings thresholds, knowledge (label => cmid), supervisor_cmid.
+     * @return \stdClass The report_afirst_readiness record.
+     */
+    public static function link(int $courseid, int $lessoncmid, array $scenario, array $settings): \stdClass {
+        global $DB;
+        if ($errors = scenario::validate($scenario)) {
+            throw new \invalid_parameter_exception('Invalid scenario: ' . implode('; ', $errors));
+        }
+        $cm = get_coursemodule_from_id('lesson', $lessoncmid, $courseid, false, MUST_EXIST);
+        if ($DB->record_exists('report_afirst_readiness', ['lessoncmid' => $cm->id])) {
+            throw new \moodle_exception('linkexists', 'report_afirst_readiness');
+        }
+        $pages = $DB->get_records('lesson_pages', ['lessonid' => $cm->instance], 'id ASC', 'id, title');
+        if (count($pages) !== count($scenario['nodes'])) {
+            throw new \moodle_exception('linkmismatch', 'report_afirst_readiness', '',
+                count($pages) . ' pages for ' . count($scenario['nodes']) . ' decision points');
+        }
+        $bytitle = [];
+        foreach ($pages as $page) {
+            $bytitle[$page->title] = (int)$page->id;
+        }
+        $answermap = [];
+        foreach ($scenario['nodes'] as $node) {
+            $title = \core_text::substr($node['title'], 0, 255);
+            if (!isset($bytitle[$title])) {
+                throw new \moodle_exception('linkmismatch', 'report_afirst_readiness', '', "no page titled \"$title\"");
+            }
+            $answers = array_values($DB->get_records('lesson_answers', ['pageid' => $bytitle[$title]], 'id ASC'));
+            $options = array_values($node['options']);
+            if (count($answers) !== count($options)) {
+                throw new \moodle_exception('linkmismatch', 'report_afirst_readiness', '', "answers on \"$title\"");
+            }
+            foreach ($options as $i => $option) {
+                if (trim($answers[$i]->answer) !== s($option['text'])) {
+                    throw new \moodle_exception('linkmismatch', 'report_afirst_readiness', '',
+                        "answer " . ($i + 1) . " on \"$title\"");
+                }
+                $answermap[(int)$answers[$i]->id] = ['node' => $node['id'], 'option' => $option['id']];
+            }
+        }
+        return self::record($courseid, (int)$cm->id, (int)$cm->instance, $scenario, $answermap, $settings);
+    }
+
+    /**
+     * Knowledge Checks of a course by sub-module code, found by their names ("Module 1.1 Knowledge Check").
+     *
+     * Used when linking on a site where the cmids in course_config.json do not apply.
+     *
+     * @param int $courseid
+     * @return array code => cmid
+     */
+    public static function knowledge_checks(int $courseid): array {
+        $found = [];
+        foreach (get_fast_modinfo($courseid)->get_instances_of('quiz') as $cm) {
+            if (preg_match('/^Module (\d+\.\d+):? Knowledge Check$/', trim($cm->name), $m)) {
+                $found[$m[1]] = (int)$cm->id;
+            }
+        }
+        ksort($found, SORT_NATURAL);
+        return $found;
+    }
+
+    /**
+     * Store the plugin's record for a scenario Lesson.
+     *
+     * @param int $courseid
+     * @param int $cmid
+     * @param int $lessonid
+     * @param array $scenario
+     * @param array $answermap answer id => [node, option]
+     * @param array $settings
+     * @return \stdClass
+     */
+    private static function record(int $courseid, int $cmid, int $lessonid, array $scenario, array $answermap,
+            array $settings): \stdClass {
+        global $DB, $USER;
         $now = time();
         $record = (object) [
-            'courseid' => $course->id,
+            'courseid' => $courseid,
             'scenarioid' => $scenario['id'],
             'version' => \core_text::substr((string)$scenario['version'], 0, 20),
-            'lessoncmid' => (int)$moduleinfo->coursemodule,
-            'lessonid' => (int)$lessonrecord->id,
+            'lessoncmid' => $cmid,
+            'lessonid' => $lessonid,
             'scenario' => json_encode($scenario, JSON_UNESCAPED_UNICODE),
             'answermap' => json_encode($answermap),
             'settings' => json_encode([
@@ -141,8 +234,6 @@ class scenario_builder {
             'timemodified' => $now,
         ];
         $record->id = $DB->insert_record('report_afirst_readiness', $record);
-        $transaction->allow_commit();
-        rebuild_course_cache($course->id, true);
         return $record;
     }
 }
