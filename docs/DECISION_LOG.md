@@ -473,6 +473,18 @@ This is the decision log that Project Plan v3 §9 and Work Plan §9 require: "Ca
 - **Approver:** Fellow (2026-12-03). **Pending:** API workspace from the account administrator; advisory decision after the comparison.
 - **Status:** Provider built and tested on dev with a mocked API (4 tests); waiting for the key.
 
+### D-36: Production course replaced with the dev build; phases switched on one at a time
+- **Date:** 2026-12-03 (restore), 2026-12-04 (Phase 1 sources)
+- **Decision:** Replace the content of the production course "Data Science for Health" (id 2) with the dev course backup (no user data; review units, retakes, pilot instruments and the readiness Lesson hidden), instead of restoring a second staff-only copy beside it. Then switch the layers on in order, BASIC → ADAPTIVE → READINESS, each checked and logged before the next.
+- **Rationale:** course 2 had only five manager enrolments, none of whom had opened it, so no learner data was at risk; one course avoids two diverging copies. The dev build is the version tested end to end (Phases 1 to 3).
+- **Done (2026-12-03/04):**
+  - Restore with "Delete the contents of this course and then restore": roles and enrolments kept, groups not kept, course settings not overwritten. Result: 63 activities, the A-FIRST assistant block (the earlier `ollama_chat` block is gone), Knowledge Check rules in place, Phase 2 and 3 items hidden. Course visibility set to Hide.
+  - Phase 1: the text of the 9 SCORM modules imported and approved as assistant sources (198 passages).
+- **Note:** the backup was made on Moodle 5.0.11 (dev) and restored on 5.0.8+ (production); Moodle warned but the 5.0 backup format is the same. Upgrade production to the dev release before learners join.
+- **Pending:** assistant smoke test on production (interrupted by a VPN drop); `local_afirst_loop` and `report_afirst_readiness` installs; Phase 2 and 3 switch-on; put `localhost` and `127.0.0.0/8` back in the cURL blocked hosts once the Ollama endpoint is confirmed not to need them (they were removed for a restore route that was not used).
+- **Approver:** Fellow (2026-12-03).
+- **Status:** In progress.
+
 ---
 
 ## Template
